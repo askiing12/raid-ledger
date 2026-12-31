@@ -10,7 +10,7 @@
 ## מבנה `public/index.html`
 לפי הסדר. מחפשים לפי שם, לא לפי מספר שורה.
 1. `<style>`: העיצוב. צבעי הבוסים לפי `body[data-boss]`.
-2. HTML: מסך כניסה, תפריט, חמשת המסכים (`view-raids`, `view-roster`, `view-income`, `view-tiers`, `view-auction`), חלונות.
+2. HTML: מסך כניסה, תפריט, ששת המסכים (`view-raids`, `view-roster`, `view-income`, `view-tiers`, `view-auction`, `view-gems`), חלונות.
 3. `<script>` ראשי: לכל נושא יש כותרת באותיות גדולות, למשל `STATE MANAGEMENT & STORAGE`, `HARD RULES & VALIDATION HELPERS`, `DRAG & DROP + RUN MANAGEMENT`, `AUCTION HOUSE ROTATION`.
 4. `<script type="module">` בסוף: סנכרון Firebase.
 

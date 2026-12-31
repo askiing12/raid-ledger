@@ -558,6 +558,21 @@
     .toast.flex { display: flex; }
     .toast::before { content: ""; width: 8px; height: 8px; flex: none; transform: rotate(45deg); background: var(--gold); }
 
+    /* gem calculator */
+    .gem-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 10px; }
+    .gem-grid .label { text-align: center; font: 700 12px var(--display); letter-spacing: .1em; }
+    .gem-grid .input { height: 46px; text-align: center; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .gem-grid .input::placeholder { color: var(--text-4); }
+    .gem-grid .input.has-value { border-color: rgba(217, 182, 114, .45); color: var(--gold-2); }
+    .gem { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 8px 12px; border: 1px solid #2F3137; border-radius: 5px; background: var(--card); }
+    .gem-ico { position: relative; width: 40px; height: 40px; display: grid; place-items: center; font: 800 15px/1 var(--display); color: var(--text); }
+    .gem-ico::before { content: ""; position: absolute; inset: 5px; transform: rotate(45deg); border: 1.5px solid var(--text-4); border-radius: 3px; background: rgba(255, 255, 255, .04); }
+    .gem-ico span { position: relative; }
+    .gem-n { font: 800 20px/1 var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
+    .gem.is-top { border-color: rgba(217, 182, 114, .55); background: linear-gradient(180deg, rgba(217, 182, 114, .16), rgba(20, 20, 24, .9)); box-shadow: 0 14px 34px -18px rgba(217, 182, 114, .55); }
+    .gem.is-top .gem-ico, .gem.is-top .gem-n { color: var(--gold-2); }
+    .gem.is-top .gem-ico::before { border-color: var(--gold); background: rgba(217, 182, 114, .16); }
+
     /* ---------- responsive ---------- */
     @media (max-width: 1500px) {
       :root { --cols: minmax(56px, 70px) repeat(4, minmax(0, 1fr)) minmax(136px, 150px); }
@@ -627,6 +642,7 @@
       .hero .h-body { padding: 28px 22px; min-height: 260px; }
       .hero { min-height: 260px; }
       .bn .bn-t { font-size: 18px; }
+      .gem-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .pv-row { grid-template-columns: minmax(0, 1fr) 96px 66px 56px 28px; gap: 4px; }
       .pull-grid { gap: 6px; padding: 8px 10px 10px; }
       .pull-card { gap: 7px; min-height: 48px; padding: 6px 8px; }
@@ -699,6 +715,7 @@
         <button id="tab-income" onclick="switchTab('income')" class="nav-item"><span></span><span>Weekly Gold</span></button>
         <button id="tab-tiers" onclick="switchTab('tiers')" class="nav-item"><span></span><span>Tier List</span></button>
         <button id="tab-auction" onclick="switchTab('auction')" class="nav-item"><span></span><span>Auction House</span></button>
+        <button id="tab-gems" onclick="switchTab('gems')" class="nav-item"><span></span><span>Gem Calculator</span></button>
       </nav>
 
       <section aria-label="בחירת רייד">
@@ -818,6 +835,27 @@
         </div>
         <p class="note">לחיצה על שחקן מסמנת שהוא לקח, גם מחוץ לתור. כשכולם לקחו, מתחיל סיבוב חדש.</p>
         <div id="auction-container" class="auction-grid"></div>
+      </section>
+
+      <!-- GEM CALCULATOR -->
+      <section id="view-gems" class="view hidden">
+        <div class="bn bn-gold">
+          <span class="dia" aria-hidden="true"></span><span class="bn-t" dir="ltr">GEM CALCULATOR</span>
+          <div class="bn-x">
+            <button type="button" id="gem-clear-btn" onclick="clearGems()" class="btn btn-sm btn-danger">נקה הכל</button>
+          </div>
+        </div>
+        <p class="note">3 ג'מים מאותה רמה = ג'ם אחד ברמה הבאה · מרמה 11 ל-12 מספיקים 2 · הכמויות נשמרות רק במכשיר הזה</p>
+        <div class="auction-grid">
+          <div class="panel stack">
+            <h3 class="h3">הג'מים שלי</h3>
+            <div id="gem-inputs" class="gem-grid" dir="ltr"></div>
+          </div>
+          <div class="panel stack">
+            <h3 class="h3">אחרי איחוד</h3>
+            <div id="gem-results" aria-live="polite"></div>
+          </div>
+        </div>
       </section>
     </div>
   </div>
@@ -2330,7 +2368,7 @@
       appState.activeTab = tabId;
       if (tabId !== 'raids') setTapSelection(null);
       closeBuildPicker();
-      ['raids', 'roster', 'income', 'tiers', 'auction'].forEach(id => {
+      ['raids', 'roster', 'income', 'tiers', 'auction', 'gems'].forEach(id => {
         const view = document.getElementById(`view-${id}`);
         const btn = document.getElementById(`tab-${id}`);
         if (!view || !btn) return;
@@ -4940,6 +4978,91 @@
     document.addEventListener('focusout', () => { if (auctionStale) setTimeout(() => renderAuctionView(), 0); });
 
     // ==========================================
+    // GEM CALCULATOR (this device only, never synced)
+    // ==========================================
+    const GEM_STORAGE_KEY = 'lost_ark_hub_gems';
+    const GEM_MAX_LEVEL = 12;
+    const GEM_MAX_COUNT = 99999;
+    let gemCounts = {}; // level -> how many
+
+    // How many gems of this level make one of the next
+    function gemsToFuse(level) { return level === GEM_MAX_LEVEL - 1 ? 2 : 3; }
+
+    // Fuses everything until nothing more can be fused. Returns level -> how many are left.
+    function fuseGems(counts) {
+      const left = {};
+      let made = 0;
+      for (let level = 1; level <= GEM_MAX_LEVEL; level++) {
+        const have = (counts[level] || 0) + made;
+        made = level < GEM_MAX_LEVEL ? Math.floor(have / gemsToFuse(level)) : 0;
+        left[level] = level < GEM_MAX_LEVEL ? have % gemsToFuse(level) : have;
+      }
+      return left;
+    }
+
+    function parseGemCount(value) {
+      return Math.min(GEM_MAX_COUNT, parseInt(String(value ?? '').replace(/\D/g, ''), 10) || 0);
+    }
+
+    function loadGems() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(GEM_STORAGE_KEY)) || {};
+        for (let level = 1; level < GEM_MAX_LEVEL; level++) gemCounts[level] = parseGemCount(saved[level]);
+      } catch (e) {
+        console.warn('Failed to load gems:', e);
+      }
+    }
+
+    function setGemCount(level, input) {
+      gemCounts[level] = parseGemCount(input.value);
+      const text = input.value.trim() === '' ? '' : String(gemCounts[level]);
+      if (input.value !== text) input.value = text;
+      input.classList.toggle('has-value', gemCounts[level] > 0);
+      saveGems();
+    }
+
+    function saveGems() {
+      try {
+        localStorage.setItem(GEM_STORAGE_KEY, JSON.stringify(gemCounts));
+      } catch (e) {
+        console.warn('Failed to save gems:', e);
+      }
+      renderGemResults();
+    }
+
+    function clearGems() {
+      gemCounts = {};
+      saveGems();
+      renderGemInputs();
+    }
+
+    function renderGemInputs() {
+      let html = '';
+      for (let level = 1; level < GEM_MAX_LEVEL; level++) {
+        const count = gemCounts[level] || 0;
+        html += `
+          <div>
+            <label for="gem-${level}" class="label">LV. ${level}</label>
+            <input type="text" inputmode="numeric" autocomplete="off" id="gem-${level}" value="${count || ''}" placeholder="0" maxlength="5" oninput="setGemCount(${level}, this)" class="input ${count ? 'has-value' : ''}" />
+          </div>`;
+      }
+      document.getElementById('gem-inputs').innerHTML = html;
+    }
+
+    function renderGemResults() {
+      const left = fuseGems(gemCounts);
+      const levels = Object.keys(left).map(Number).filter(level => left[level] > 0).sort((a, b) => b - a);
+      document.getElementById('gem-clear-btn').disabled = levels.length === 0;
+      document.getElementById('gem-results').innerHTML = levels.length === 0
+        ? `<div class="empty"><b>עוד לא הוזנו ג'מים</b><span>הזינו כמה ג'מים יש לכם בכל רמה, והתוצאה תופיע כאן.</span></div>`
+        : `<div class="gem-grid" dir="ltr">${levels.map((level, i) => `
+            <div class="gem ${i === 0 ? 'is-top' : ''}" role="img" aria-label="${left[level]} ג'מים ברמה ${level}">
+              <div class="gem-ico"><span>${level}</span></div>
+              <div class="gem-n">×${left[level].toLocaleString('en-US')}</div>
+            </div>`).join('')}</div>`;
+    }
+
+    // ==========================================
     // INIT & SELF-CHECK
     // ==========================================
     function populateClassDatalist() {
@@ -4997,6 +5120,9 @@
     renderSeparateRosterGoldCategories();
     renderPullBanner();
     renderAuctionView();
+    loadGems();
+    renderGemInputs();
+    renderGemResults();
     if (appState.activeFilter && appState.activeFilter !== 'ALL') {
       setPlayerFilter(appState.activeFilter);
     }
