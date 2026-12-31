@@ -569,14 +569,22 @@
     .gem-grid .input { height: 46px; text-align: center; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .gem-grid .input::placeholder { color: var(--text-4); }
     .gem-grid .input.has-value { border-color: rgba(217, 182, 114, .45); color: var(--gold-2); }
-    .gem { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 8px 12px; border: 1px solid #2F3137; border-radius: 5px; background: var(--card); }
-    .gem-ico { position: relative; width: 40px; height: 40px; display: grid; place-items: center; font: 800 15px/1 var(--display); color: var(--text); }
-    .gem-ico::before { content: ""; position: absolute; inset: 5px; transform: rotate(45deg); border: 1.5px solid var(--text-4); border-radius: 3px; background: rgba(255, 255, 255, .04); }
-    .gem-ico span { position: relative; }
+    .gem-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .gem { --gc: 0, 160, 220; position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; min-width: 0; height: 66px; padding: 0 14px 0 8px; border: 1px solid #2F3137; border-radius: 5px; background: radial-gradient(130px 90px at 34px 100%, rgba(var(--gc), .5), rgba(var(--gc), 0) 100%), var(--card); }
+    .gem.g-epic { --gc: 160, 40, 215; }
+    .gem.g-legendary { --gc: 225, 145, 20; }
+    .gem.g-relic { --gc: 235, 80, 10; }
+    .gem.g-ancient { --gc: 222, 196, 145; }
+    .gem svg { flex: none; width: 50px; height: 50px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .7)); }
+    .gem-t { min-width: 0; flex: 1; }
+    .gem-t b { display: block; font: 700 16px/1.2 var(--display); letter-spacing: .04em; color: #fff; }
+    .gem-t small { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-3); }
     .gem-n { font: 800 20px/1 var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
-    .gem.is-top { border-color: rgba(217, 182, 114, .55); background: linear-gradient(180deg, rgba(217, 182, 114, .16), rgba(20, 20, 24, .9)); box-shadow: 0 14px 34px -18px rgba(217, 182, 114, .55); }
-    .gem.is-top .gem-ico, .gem.is-top .gem-n { color: var(--gold-2); }
-    .gem.is-top .gem-ico::before { border-color: var(--gold); background: rgba(217, 182, 114, .16); }
+    .gem.is-top { grid-column: 1 / -1; gap: 18px; height: 112px; padding: 0 22px 0 14px; border-color: rgba(var(--gc), .6); background: radial-gradient(300px 150px at 62px 100%, rgba(var(--gc), .55), rgba(var(--gc), 0) 100%), var(--card); box-shadow: 0 16px 36px -20px rgba(var(--gc), .8); }
+    .gem.is-top svg { width: 92px; height: 92px; }
+    .gem.is-top .gem-t b { font-size: 24px; color: var(--gold-2); }
+    .gem.is-top .gem-t small { font-size: 14px; color: var(--text-2); }
+    .gem.is-top .gem-n { font-size: 34px; color: var(--gold-2); }
 
     /* ---------- responsive ---------- */
     @media (max-width: 1500px) {
@@ -648,6 +656,11 @@
       .hero { min-height: 260px; }
       .bn .bn-t { font-size: 18px; }
       .gem-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .gem-list { grid-template-columns: 1fr; }
+      .gem.is-top { gap: 12px; padding-inline: 8px 16px; }
+      .gem.is-top svg { width: 80px; height: 80px; }
+      .gem.is-top .gem-t b { font-size: 20px; }
+      .gem.is-top .gem-n { font-size: 28px; }
       .pv-row { grid-template-columns: minmax(0, 1fr) 96px 66px 56px 28px; gap: 4px; }
       .pull-grid { gap: 6px; padding: 8px 10px 10px; }
       .pull-card { gap: 7px; min-height: 48px; padding: 6px 8px; }
@@ -684,6 +697,10 @@
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
       <symbol id="i-bulb" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></g></symbol>
       <symbol id="i-warn" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></g></symbol>
+      <linearGradient id="gem-brilliant" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#8FF0FF"/><stop offset=".35" stop-color="#3D8BFF"/><stop offset=".65" stop-color="#7A3CF5"/><stop offset="1" stop-color="#E04BFF"/></linearGradient>
+      <linearGradient id="gem-radiant" x1=".3" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#FFF3B8"/><stop offset=".45" stop-color="#FFB347"/><stop offset="1" stop-color="#F0364E"/></linearGradient>
+      <linearGradient id="gem-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0C2"/><stop offset=".5" stop-color="#D9A748"/><stop offset="1" stop-color="#8A5A1C"/></linearGradient>
+      <linearGradient id="gem-wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9B08C"/></linearGradient>
       <symbol id="i-mark" viewBox="0 0 30 30"><path d="M15 1 29 15 15 29 1 15Z" fill="none" stroke="#D9B672" stroke-width="1.5"/><path d="M15 8 22 15 15 22 8 15Z" fill="#D9B672"/></symbol>
       <symbol id="i-dice" viewBox="0 0 26 26"><path d="M13 2 23 7.5 13 13 3 7.5Z" fill="#FFF7E6" stroke="#1A1205" stroke-width="1.3" stroke-linejoin="round"/><path d="M3 7.5V18.5L13 24V13Z" fill="#F1E2C2" stroke="#1A1205" stroke-width="1.3" stroke-linejoin="round"/><path d="M23 7.5V18.5L13 24V13Z" fill="#D9C49B" stroke="#1A1205" stroke-width="1.3" stroke-linejoin="round"/><ellipse cx="13" cy="7.5" rx="1.9" ry="1.1" fill="#1A1205"/><circle cx="6.2" cy="12.4" r="1.15" fill="#1A1205"/><circle cx="9.8" cy="18.6" r="1.15" fill="#1A1205"/><circle cx="16.2" cy="12.4" r="1.15" fill="#1A1205"/><circle cx="18.2" cy="15.8" r="1.15" fill="#1A1205"/><circle cx="20.2" cy="19.2" r="1.15" fill="#1A1205"/></symbol>
     </defs>
@@ -858,7 +875,6 @@
             <button type="button" id="gem-clear-btn" onclick="clearGems()" class="btn btn-sm btn-danger">נקה הכל</button>
           </div>
         </div>
-        <p class="note">3 ג'מים מאותה רמה = ג'ם אחד ברמה הבאה · מרמה 11 ל-12 מספיקים 2 · הכמויות נשמרות רק במכשיר הזה</p>
         <div class="auction-grid">
           <div class="panel stack">
             <h3 class="h3">הג'מים שלי</h3>
@@ -5074,6 +5090,46 @@
       return left;
     }
 
+    // Same colors as the item grades in the game
+    function gemGrade(level) {
+      return level >= 10 ? 'ancient' : level >= 8 ? 'relic' : level >= 5 ? 'legendary' : level >= 3 ? 'epic' : 'rare';
+    }
+
+    // Drawn after the game's gems: up to 10 a blue-violet stone whose gold frame grows with the level, then a fire stone with a crown and wings
+    function gemIcon(level) {
+      const facets = list => list.map(([points, color, opacity]) => `<polygon points="${points}" fill="${color}" opacity="${opacity}"/>`).join('');
+      const mirror = path => path + `<g transform="translate(64 0) scale(-1 1)">${path}</g>`;
+      let art;
+      if (level > 10) {
+        const wing = '<path d="M13 28C5 27 2 21 3 14c4 6 8 7 12 9zM14 38C5 38 1 32 1 25c4 6 9 7 13 8zM18 48C9 49 3 43 2 36c5 6 10 6 14 7z" fill="url(#gem-wing)" stroke="#8A5A1C" stroke-width=".7"/>';
+        const rays = level === 12 ? '<path d="M17 15 9 2l13 8zM20 52l-8 9 14-6z" fill="url(#gem-gold)"/>' : '';
+        art = mirror(rays + wing) + `
+          <path d="M22 17 20 6l7 5 5-10 5 10 7-5-2 11z" fill="url(#gem-gold)" stroke="#6E4514" stroke-width=".6"/>
+          <polygon points="32,11 53,26 45,51 19,51 11,26" fill="#3A1810" stroke="url(#gem-gold)" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="32,15 49,27.5 42.5,47.5 21.5,47.5 15,27.5" fill="url(#gem-radiant)"/>` +
+          facets([['32,15 49,27.5 41,30 32,23.5', '#fff', .35], ['32,15 15,27.5 23,30 32,23.5', '#fff', .6], ['15,27.5 23,30 26.5,40.5 21.5,47.5', '#fff', .18], ['49,27.5 41,30 37.5,40.5 42.5,47.5', '#7A0020', .25], ['26.5,40.5 37.5,40.5 42.5,47.5 21.5,47.5', '#7A0020', .35], ['24,31 32,24.5 35,27 26,37', '#fff', .45]]) +
+          `<path d="M32 49l5 6-5 7-5-7z" fill="${level === 12 ? 'url(#gem-radiant)' : 'url(#gem-gold)'}" stroke="#6E4514" stroke-width=".6"/>`;
+      } else {
+        const size = [.5, .62, .74, .82][level - 1] || .92;
+        const gold = 'fill="none" stroke="url(#gem-gold)" stroke-linecap="round" stroke-linejoin="round"';
+        const pearl = (x, y) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#F6EEFF" stroke="#B98A3A" stroke-width=".8"/>`;
+        const frame = [
+          level >= 10 ? mirror('<path d="M17 18 6 5l16 6zM17 46 6 59l16-6z" fill="url(#gem-gold)"/>' + pearl(7, 7) + pearl(7, 57)) : '',
+          level >= 8 ? mirror(`<path d="M14 20C4 20 5 31 12 31M14 44C4 44 5 33 12 33" ${gold} stroke-width="2.2"/>`) : '',
+          level >= 9 ? mirror(pearl(5.5, 32)) : '',
+          level >= 6 ? '<path d="M32 1l5 6-5 6-5-6z" fill="url(#gem-gold)"/>' : '',
+          level >= 7 ? '<path d="M32 51l5 6-5 6-5-6z" fill="url(#gem-gold)"/>' : '',
+          level >= 5 ? '<polygon points="23,10 41,10 49,18 49,46 41,54 23,54 15,46 15,18" fill="#15102B" stroke="url(#gem-gold)" stroke-width="2.6" stroke-linejoin="round"/>' : ''
+        ].join('');
+        const claw = level === 3 || level === 4 ? `<path d="M17 40c1 8 7 12 15 12s14-4 15-12M32 52v4" ${gold} stroke-width="2.6"/>` : '';
+        art = frame + `<g transform="translate(32 32) scale(${size}) translate(-32 -32)">
+          <polygon points="24,12 40,12 46,18 46,46 40,52 24,52 18,46 18,18" fill="url(#gem-brilliant)"/>` +
+          facets([['24,12 40,12 37,20 27,20', '#fff', .55], ['18,18 24,12 27,20 25,23', '#fff', .35], ['40,12 46,18 39,23 37,20', '#fff', .2], ['18,18 25,23 25,41 18,46', '#fff', .14], ['46,18 46,46 39,41 39,23', '#12063A', .28], ['18,46 25,41 27,44 24,52', '#12063A', .15], ['46,46 40,52 37,44 39,41', '#12063A', .4], ['27,44 37,44 40,52 24,52', '#12063A', .25], ['25,33 35,20 39,23 25,39', '#fff', .35]]) +
+          `${claw}</g>`;
+      }
+      return `<svg viewBox="0 0 64 64" aria-hidden="true">${art}</svg>`;
+    }
+
     function parseGemCount(value) {
       return Math.min(GEM_MAX_COUNT, parseInt(String(value ?? '').replace(/\D/g, ''), 10) || 0);
     }
@@ -5129,9 +5185,10 @@
       document.getElementById('gem-clear-btn').disabled = levels.length === 0;
       document.getElementById('gem-results').innerHTML = levels.length === 0
         ? `<div class="empty"><b>עוד לא הוזנו ג'מים</b><span>הזינו כמה ג'מים יש לכם בכל רמה, והתוצאה תופיע כאן.</span></div>`
-        : `<div class="gem-grid" dir="ltr">${levels.map((level, i) => `
-            <div class="gem ${i === 0 ? 'is-top' : ''}" role="img" aria-label="${left[level]} ג'מים ברמה ${level}">
-              <div class="gem-ico"><span>${level}</span></div>
+        : `<div class="gem-list" dir="ltr">${levels.map((level, i) => `
+            <div class="gem g-${gemGrade(level)} ${i === 0 ? 'is-top' : ''}">
+              ${gemIcon(level)}
+              <div class="gem-t"><b>Lv. ${level}</b><small>${level > 10 ? 'Radiant Gem' : 'Brilliant Gem'}</small></div>
               <div class="gem-n">×${left[level].toLocaleString('en-US')}</div>
             </div>`).join('')}</div>`;
     }
