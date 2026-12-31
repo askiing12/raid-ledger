@@ -563,6 +563,30 @@
     .toast.flex { display: flex; }
     .toast::before { content: ""; width: 8px; height: 8px; flex: none; transform: rotate(45deg); background: var(--gold); }
 
+    /* gem calculator */
+    .gem-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 10px; }
+    .gem-h { font: 600 16px var(--sans); letter-spacing: 0; }
+    .gem-grid .label { text-align: center; font-size: 13px; }
+    .gem-grid .input { height: 46px; text-align: center; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .gem-grid .input::placeholder { color: var(--text-4); }
+    .gem-grid .input.has-value { border-color: rgba(217, 182, 114, .45); color: var(--gold-2); }
+    .gem-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .gem { --gc: 0, 160, 220; position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; min-width: 0; height: 66px; padding: 0 14px 0 8px; border: 1px solid #2F3137; border-radius: 5px; background: radial-gradient(130px 90px at 34px 100%, rgba(var(--gc), .5), rgba(var(--gc), 0) 100%), var(--card); }
+    .gem.g-epic { --gc: 160, 40, 215; }
+    .gem.g-legendary { --gc: 225, 145, 20; }
+    .gem.g-relic { --gc: 235, 80, 10; }
+    .gem.g-ancient { --gc: 222, 196, 145; }
+    .gem img { flex: none; width: 52px; height: 52px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .7)); }
+    .gem-t { min-width: 0; flex: 1; }
+    .gem-t b { display: block; font: 700 16px/1.2 var(--sans); color: #fff; }
+    .gem-t small { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-3); }
+    .gem-n { font: 700 20px/1 var(--sans); color: var(--text); font-variant-numeric: tabular-nums; }
+    .gem.is-top { grid-column: 1 / -1; gap: 18px; height: 112px; padding: 0 22px 0 14px; border-color: rgba(var(--gc), .6); background: radial-gradient(300px 150px at 62px 100%, rgba(var(--gc), .55), rgba(var(--gc), 0) 100%), var(--card); box-shadow: 0 16px 36px -20px rgba(var(--gc), .8); }
+    .gem.is-top img { width: 88px; height: 88px; }
+    .gem.is-top .gem-t b { font-size: 24px; color: var(--gold-2); }
+    .gem.is-top .gem-t small { font-size: 14px; color: var(--text-2); }
+    .gem.is-top .gem-n { font-size: 34px; color: var(--gold-2); }
+
     /* ---------- responsive ---------- */
     @media (max-width: 1500px) {
       :root { --cols: minmax(56px, 70px) repeat(4, minmax(0, 1fr)) minmax(136px, 150px); }
@@ -632,6 +656,12 @@
       .hero .h-body { padding: 28px 22px; min-height: 260px; }
       .hero { min-height: 260px; }
       .bn .bn-t { font-size: 18px; }
+      .gem-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .gem-list { grid-template-columns: 1fr; }
+      .gem.is-top { gap: 12px; padding-inline: 8px 16px; }
+      .gem.is-top img { width: 80px; height: 80px; }
+      .gem.is-top .gem-t b { font-size: 20px; }
+      .gem.is-top .gem-n { font-size: 28px; }
       .pv-row { grid-template-columns: minmax(0, 1fr) 96px 66px 56px 28px; gap: 4px; }
       .pull-grid { gap: 6px; padding: 8px 10px 10px; }
       .pull-card { gap: 7px; min-height: 48px; padding: 6px 8px; }
@@ -712,6 +742,7 @@
         <button id="tab-income" onclick="switchTab('income')" class="nav-item"><span></span><span>Weekly Gold</span></button>
         <button id="tab-tiers" onclick="switchTab('tiers')" class="nav-item"><span></span><span>Tier List</span></button>
         <button id="tab-auction" onclick="switchTab('auction')" class="nav-item"><span></span><span>Auction House</span></button>
+        <button id="tab-gems" onclick="switchTab('gems')" class="nav-item"><span></span><span>Gem Calculator</span></button>
       </nav>
 
       <section aria-label="בחירת רייד">
@@ -831,6 +862,26 @@
         </div>
         <p class="note">לחיצה על שחקן מסמנת שהוא לקח, גם מחוץ לתור. כשכולם לקחו, מתחיל סיבוב חדש.</p>
         <div id="auction-container" class="auction-grid"></div>
+      </section>
+
+      <!-- GEM CALCULATOR -->
+      <section id="view-gems" class="view hidden">
+        <div class="bn bn-gold">
+          <span class="dia" aria-hidden="true"></span><span class="bn-t" dir="ltr">GEM CALCULATOR</span>
+          <div class="bn-x">
+            <button type="button" id="gem-clear-btn" onclick="clearGems()" class="btn btn-sm btn-danger" dir="ltr">Clear All</button>
+          </div>
+        </div>
+        <div class="auction-grid" dir="ltr">
+          <div class="panel stack">
+            <h3 class="h3 gem-h">My Gems</h3>
+            <div id="gem-inputs" class="gem-grid"></div>
+          </div>
+          <div class="panel stack">
+            <h3 class="h3 gem-h">After Fusion</h3>
+            <div id="gem-results" aria-live="polite"></div>
+          </div>
+        </div>
       </section>
     </div>
   </div>
@@ -1961,9 +2012,10 @@
       activeFilter: 'ALL',
       activeTab: 'raids',
       pulledRun: null,
+      // The real passwords are only in the cloud. Until it answers, null: no password is accepted.
       // A new test room opens with the password "test" (it protects nothing)
-      groupPassHash: IS_LIVE_SITE ? '12b8021b475e2aa9073fba4dc31df932b9ca57127c2c7c0fb59bc2b3af4f1aab' : hashPassword('test'),
-      adminPassHash: IS_LIVE_SITE ? 'd5d7afdb7e1304ca801c3a745e72b4863f2bf1af20b5b69a3450316c98d20947' : hashPassword('test'),
+      groupPassHash: IS_LIVE_SITE ? null : hashPassword('test'),
+      adminPassHash: IS_LIVE_SITE ? null : hashPassword('test'),
       lastWeeklyResetAt: null,
       savedLayout: null, // { at, sections }: what "אפס סידור" goes back to
       auction: null,     // [{ id, name, order, next, log }]
@@ -2404,7 +2456,7 @@
       appState.activeTab = tabId;
       if (tabId !== 'raids') setTapSelection(null);
       closeBuildPicker();
-      ['raids', 'roster', 'income', 'tiers', 'auction'].forEach(id => {
+      ['raids', 'roster', 'income', 'tiers', 'auction', 'gems'].forEach(id => {
         const view = document.getElementById(`view-${id}`);
         const btn = document.getElementById(`tab-${id}`);
         if (!view || !btn) return;
@@ -5014,6 +5066,103 @@
     document.addEventListener('focusout', () => { if (auctionStale) setTimeout(() => renderAuctionView(), 0); });
 
     // ==========================================
+    // GEM CALCULATOR (this device only, never synced)
+    // ==========================================
+    const GEM_STORAGE_KEY = 'lost_ark_hub_gems';
+    const GEM_MAX_LEVEL = 12;
+    const GEM_MAX_COUNT = 99999;
+    let gemCounts = {}; // level -> how many
+
+    // How many gems of this level make one of the next
+    function gemsToFuse(level) { return level === GEM_MAX_LEVEL - 1 ? 2 : 3; }
+
+    // Fuses everything until nothing more can be fused. Returns level -> how many are left.
+    function fuseGems(counts) {
+      const left = {};
+      let made = 0;
+      for (let level = 1; level <= GEM_MAX_LEVEL; level++) {
+        const have = (counts[level] || 0) + made;
+        made = level < GEM_MAX_LEVEL ? Math.floor(have / gemsToFuse(level)) : 0;
+        left[level] = level < GEM_MAX_LEVEL ? have % gemsToFuse(level) : have;
+      }
+      return left;
+    }
+
+    // Same colors as the item grades in the game
+    function gemGrade(level) {
+      return level >= 10 ? 'ancient' : level >= 8 ? 'relic' : level >= 5 ? 'legendary' : level >= 3 ? 'epic' : 'rare';
+    }
+
+    // The game's own icons, linked from its official image server
+    const GEM_ICONS = ['13_46', '13_47', '13_48', '13_49', '13_50', '13_51', '13_52', '13_53', '13_54', '13_55', '15_238', '15_239'];
+    function gemIcon(level) {
+      return `<img src="https://cdn-lostark.game.onstove.com/efui_iconatlas/use/use_${GEM_ICONS[level - 1]}.png" alt="" width="64" height="64" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'" />`;
+    }
+
+    function parseGemCount(value) {
+      return Math.min(GEM_MAX_COUNT, parseInt(String(value ?? '').replace(/\D/g, ''), 10) || 0);
+    }
+
+    function loadGems() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(GEM_STORAGE_KEY)) || {};
+        for (let level = 1; level < GEM_MAX_LEVEL; level++) gemCounts[level] = parseGemCount(saved[level]);
+      } catch (e) {
+        console.warn('Failed to load gems:', e);
+      }
+    }
+
+    function setGemCount(level, input) {
+      gemCounts[level] = parseGemCount(input.value);
+      const text = input.value.trim() === '' ? '' : String(gemCounts[level]);
+      if (input.value !== text) input.value = text;
+      input.classList.toggle('has-value', gemCounts[level] > 0);
+      saveGems();
+    }
+
+    function saveGems() {
+      try {
+        localStorage.setItem(GEM_STORAGE_KEY, JSON.stringify(gemCounts));
+      } catch (e) {
+        console.warn('Failed to save gems:', e);
+      }
+      renderGemResults();
+    }
+
+    function clearGems() {
+      gemCounts = {};
+      saveGems();
+      renderGemInputs();
+    }
+
+    function renderGemInputs() {
+      let html = '';
+      for (let level = 1; level < GEM_MAX_LEVEL; level++) {
+        const count = gemCounts[level] || 0;
+        html += `
+          <div>
+            <label for="gem-${level}" class="label">Lv. ${level}</label>
+            <input type="text" inputmode="numeric" autocomplete="off" id="gem-${level}" value="${count || ''}" placeholder="0" maxlength="5" oninput="setGemCount(${level}, this)" class="input ${count ? 'has-value' : ''}" />
+          </div>`;
+      }
+      document.getElementById('gem-inputs').innerHTML = html;
+    }
+
+    function renderGemResults() {
+      const left = fuseGems(gemCounts);
+      const levels = Object.keys(left).map(Number).filter(level => left[level] > 0).sort((a, b) => b - a);
+      document.getElementById('gem-clear-btn').disabled = levels.length === 0;
+      document.getElementById('gem-results').innerHTML = levels.length === 0
+        ? `<div class="empty"><b>No gems yet</b><span>Enter how many gems you have at each level to see the result.</span></div>`
+        : `<div class="gem-list">${levels.map((level, i) => `
+            <div class="gem g-${gemGrade(level)} ${i === 0 ? 'is-top' : ''}">
+              ${gemIcon(level)}
+              <div class="gem-t"><b>Lv. ${level}</b><small>${level > 10 ? 'Radiant Gem' : 'Brilliant Gem'}</small></div>
+              <div class="gem-n">×${left[level].toLocaleString('en-US')}</div>
+            </div>`).join('')}</div>`;
+    }
+
+    // ==========================================
     // INIT & SELF-CHECK
     // ==========================================
     function populateClassDatalist() {
@@ -5071,6 +5220,9 @@
     renderSeparateRosterGoldCategories();
     renderPullBanner();
     renderAuctionView();
+    loadGems();
+    renderGemInputs();
+    renderGemResults();
     if (appState.activeFilter && appState.activeFilter !== 'ALL') {
       setPlayerFilter(appState.activeFilter);
     }
