@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // War Room shared room document (one per Room ID)
+    match /artifacts/lostarkrotationil/public/data/raid_rooms/{room} {
+      allow read: if request.auth != null;
+
+      // Only the two fields the site writes, as the right types, under ~500KB
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['stateJson', 'updatedAt'])
+        && request.resource.data.stateJson is string
+        && request.resource.data.stateJson.size() < 500000
+        && request.resource.data.updatedAt is number;
+
+      allow delete: if false;
+    }
+
+    // Everything else in the database is closed
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
