@@ -2012,9 +2012,10 @@
       activeFilter: 'ALL',
       activeTab: 'raids',
       pulledRun: null,
+      // The real passwords are only in the cloud. Until it answers, null: no password is accepted.
       // A new test room opens with the password "test" (it protects nothing)
-      groupPassHash: IS_LIVE_SITE ? '12b8021b475e2aa9073fba4dc31df932b9ca57127c2c7c0fb59bc2b3af4f1aab' : hashPassword('test'),
-      adminPassHash: IS_LIVE_SITE ? 'd5d7afdb7e1304ca801c3a745e72b4863f2bf1af20b5b69a3450316c98d20947' : hashPassword('test'),
+      groupPassHash: IS_LIVE_SITE ? null : hashPassword('test'),
+      adminPassHash: IS_LIVE_SITE ? null : hashPassword('test'),
       lastWeeklyResetAt: null,
       savedLayout: null, // { at, sections }: what "אפס סידור" goes back to
       auction: null,     // [{ id, name, order, next, log }]
