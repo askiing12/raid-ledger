@@ -161,6 +161,11 @@
     .auth-card { width: 100%; max-width: 380px; padding: 34px 30px 28px; text-align: center; border: 1px solid rgba(217, 182, 114, .35); border-radius: 6px; background: linear-gradient(180deg, #17181C, #0F1012); box-shadow: 0 40px 100px -30px #000; }
     .auth-title { margin: 14px 0 6px; font: 700 24px var(--display); letter-spacing: .2em; color: var(--gold-2); }
     .auth-sub { margin: 0 0 22px; font-size: 13px; color: var(--text-2); }
+    .btn-google { height: 46px; border-color: #DADCE0; background: #fff; color: #1F1F1F; font-size: 14px; }
+    .btn-google:hover { border-color: #fff; background: #F1F3F4; color: #1F1F1F; }
+    #google-login-msg { overflow-wrap: anywhere; }
+    .account-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+    .account-row bdi { overflow: hidden; text-overflow: ellipsis; }
 
     /* ---------- layout ---------- */
     .app { position: relative; z-index: 1; display: flex; min-height: 100vh; }
@@ -675,8 +680,16 @@
     <div class="auth-card">
       <svg width="46" height="46" aria-hidden="true"><use href="#i-mark"/></svg>
       <h2 class="auth-title" dir="ltr">RAID LEDGER</h2>
-      <p class="auth-sub">הזינו את קוד הגישה של הקבוצה</p>
-      <form onsubmit="handleGroupLogin(event)" class="stack">
+      <p id="auth-sub" class="auth-sub">הזינו את קוד הגישה של הקבוצה</p>
+      <div id="google-login-box" class="hidden stack">
+        <div id="google-login-msg" class="hidden note-box" role="status"></div>
+        <button id="google-login-btn" type="button" onclick="handleGoogleLogin()" class="btn btn-google">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.7 7.2l7.7 6C44.4 38 47 32 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.1.8-4.6l-7.7-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>
+          <span id="google-login-label">כניסה עם Google</span>
+        </button>
+        <button id="google-retry-btn" type="button" onclick="retryCloudAccess()" class="hidden btn">בדיקה חוזרת</button>
+      </div>
+      <form id="auth-code-form" onsubmit="handleGroupLogin(event)" class="stack">
         <label for="group-password-input" class="sr-only">קוד גישה קבוצתי</label>
         <input type="password" id="group-password-input" placeholder="קוד גישה" autocomplete="current-password" class="input code" />
         <div id="auth-error-msg" class="hidden err">הקוד לא נכון. נסו שוב.</div>
@@ -1009,6 +1022,10 @@
         <button onclick="closeCloudSettingsModal()" class="btn btn-ghost btn-icon" aria-label="סגור"><svg><use href="#i-x"/></svg></button>
       </div>
       <div class="stack">
+        <div id="account-box" class="hidden">
+          <div class="label">חשבון Google</div>
+          <div class="account-row"><bdi id="account-email" dir="ltr"></bdi><button type="button" onclick="handleGoogleLogout()" class="btn btn-sm">התנתקות</button></div>
+        </div>
         <div>
           <label for="sync-room-input" class="label">מזהה חדר (Room ID)</label>
           <input type="text" id="sync-room-input" class="input ltr" style="font-weight:600;color:var(--gold-2)" />
@@ -1032,7 +1049,7 @@
           </div>
           <div id="admin-unlocked-fields" class="hidden stack" style="gap:10px">
             <div>
-              <label for="group-pass-setting-input" class="label">סיסמת כניסה חדשה לקבוצה (ריק = ללא שינוי)</label>
+              <label for="group-pass-setting-input" class="label">סיסמת קבוצה חדשה (ריק = ללא שינוי)</label>
               <input type="text" id="group-pass-setting-input" autocomplete="off" placeholder="השאירו ריק כדי לא לשנות" class="input" />
             </div>
             <div>
@@ -1870,6 +1887,11 @@
       return !IS_LIVE_SITE && room === LIVE_ROOM ? TEST_ROOM : room;
     }
 
+    // The official site signs in with Google, and the Firestore rules decide who may enter the real room.
+    // The test room keeps the simple password. `?login=google` tries the Google login against the test room.
+    const GOOGLE_LOGIN = IS_LIVE_SITE || new URLSearchParams(location.search).get('login') === 'google';
+    const GOOGLE_OK_KEY = 'lost_ark_google_ok'; // this device got in before: open at once, close again if refused
+
     let dragPayload = null;
     let pendingDeleteAction = null;
 
@@ -2240,11 +2262,58 @@
     function checkAuthGate() {
       const overlay = document.getElementById('auth-gate-overlay');
       if (!overlay) return;
+      if (GOOGLE_LOGIN) {
+        document.getElementById('auth-code-form').classList.add('hidden');
+        document.getElementById('google-login-box').classList.remove('hidden');
+        setGoogleGate(localStorage.getItem(GOOGLE_OK_KEY) ? 'open' : 'checking');
+        setTimeout(() => {
+          if (!window.signInWithGoogle && googleGate === 'checking') setGoogleGate('signin', 'אין חיבור ל-Firebase. בדקו את האינטרנט ורעננו את הדף.');
+        }, 12000);
+        return;
+      }
       if (sessionStorage.getItem(AUTH_SESSION_KEY) === 'true') {
         overlay.classList.add('hidden');
       } else {
         overlay.classList.remove('hidden');
       }
+    }
+
+    // checking: waiting for Firebase | signin: nobody is signed in | denied: signed in, not on the list | open
+    let googleGate = null;
+    function setGoogleGate(state, message = '', email = '') {
+      googleGate = state;
+      const show = (id, on) => document.getElementById(id).classList.toggle('hidden', !on);
+      if (state === 'open') localStorage.setItem(GOOGLE_OK_KEY, '1');
+      else if (state !== 'checking') localStorage.removeItem(GOOGLE_OK_KEY);
+      show('auth-gate-overlay', state !== 'open');
+      show('google-login-btn', state === 'signin' || state === 'denied');
+      show('google-retry-btn', state === 'denied');
+      document.getElementById('google-login-label').textContent = state === 'denied' ? 'כניסה עם חשבון אחר' : 'כניסה עם Google';
+      document.getElementById('auth-sub').textContent = state === 'denied' ? 'אין לך גישה' : state === 'signin' ? 'היכנסו עם חשבון Google שאושר לקבוצה' : 'מתחבר...';
+      const msg = document.getElementById('google-login-msg');
+      msg.textContent = '';
+      if (state === 'denied') {
+        const who = document.createElement('bdi');
+        who.dir = 'ltr';
+        who.textContent = email;
+        msg.append('החשבון ', who, ' לא ברשימת המורשים. בקשו ממנהל האתר להוסיף אותו.');
+      } else msg.textContent = message;
+      show('google-login-msg', !!msg.textContent);
+    }
+
+    function handleGoogleLogin() {
+      if (window.signInWithGoogle) window.signInWithGoogle();
+      else setGoogleGate('signin', 'אין חיבור ל-Firebase. בדקו את האינטרנט ורעננו את הדף.');
+    }
+
+    function retryCloudAccess() {
+      setGoogleGate('checking');
+      window.retryGoogleRoom?.();
+    }
+
+    function handleGoogleLogout() {
+      closeCloudSettingsModal();
+      window.signOutGoogle?.();
     }
 
     function handleGroupLogin(e) {
@@ -2265,6 +2334,9 @@
     function openCloudSettingsModal() {
       const roomInput = document.getElementById('sync-room-input');
       roomInput.value = currentRoomId();
+      const email = window.googleAccountEmail?.() || '';
+      document.getElementById('account-email').textContent = email;
+      document.getElementById('account-box').classList.toggle('hidden', !email);
       document.getElementById('admin-unlock-box').classList.remove('hidden');
       document.getElementById('admin-unlocked-fields').classList.add('hidden');
       document.getElementById('admin-lock-badge').textContent = 'נעול';
@@ -5008,7 +5080,7 @@
   <!-- Firebase Live Cloud Sync Module -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, runTransaction, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -5166,6 +5238,7 @@
         updateSyncUI('connecting', 'ממתין לחיבור לענן...');
         return;
       }
+      if (GOOGLE_LOGIN) setGoogleGate('open');
       if (pushing) { deferredSnap = snap; return; }
       updateSyncUI('live', liveLabel());
 
@@ -5207,8 +5280,28 @@
       updateSyncUI('connecting', 'מתחבר לענן...');
       unsubscribeSnapshot = onSnapshot(getRoomDocRef(), { includeMetadataChanges: true }, handleRoomSnapshot, (err) => {
         console.warn('Snapshot error:', err);
-        updateSyncUI('error', err?.code === 'permission-denied' ? 'אין הרשאה (בדוק Rules)' : 'מצב מקומי');
+        const denied = err?.code === 'permission-denied';
+        updateSyncUI('error', denied ? 'אין הרשאה (בדוק Rules)' : 'מצב מקומי');
+        if (denied) { stopRoom(); handleRoomDenied(); }
       });
+    }
+
+    // Stops listening and saving. What was not sent yet is still this device's own edit when it reconnects.
+    function stopRoom() {
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      unsubscribeSnapshot = null;
+      initialSyncDone = false;
+      startJson = lastSyncedJson || startJson;
+    }
+
+    function handleRoomDenied() {
+      const room = currentRoomId();
+      if (room !== (IS_LIVE_SITE ? LIVE_ROOM : TEST_ROOM)) {
+        // A room of another name is closed by the rules: go back instead of staying locked out
+        localStorage.removeItem('lost_ark_sync_room');
+        showToast(`אין גישה לחדר ${room}. חזרת לחדר הרגיל`);
+        window.reconnectCloudRoom(true);
+      } else if (GOOGLE_LOGIN) setGoogleGate('denied', '', window.googleAccountEmail());
     }
 
     let roomSwitched = false;
@@ -5222,11 +5315,69 @@
       subscribeToRoom();
     };
 
+    // ------------------------------------------
+    // Google login (the official site). Entering is decided by the Firestore rules, not here.
+    // ------------------------------------------
+    const isGoogleUser = user => !!user && !user.isAnonymous;
+    window.googleAccountEmail = () => (GOOGLE_LOGIN && isGoogleUser(currentUser) && currentUser.email) || '';
+
+    function useGoogleUser(user) {
+      if (!isGoogleUser(user)) { // signed out, or the anonymous user an older version of the page left here
+        stopRoom();
+        currentUser = null;
+        updateSyncUI('connecting', 'לא מחובר');
+        setGoogleGate('signin');
+        return;
+      }
+      if (currentUser?.uid === user.uid && unsubscribeSnapshot) return; // already connected
+      if (unsubscribeSnapshot) stopRoom();
+      currentUser = user;
+      subscribeToRoom();
+    }
+
+    const GOOGLE_ERRORS = {
+      'auth/popup-blocked': 'הדפדפן חסם את חלון הכניסה. אשרו חלונות קופצים לאתר ונסו שוב.',
+      'auth/unauthorized-domain': 'הכתובת הזו לא מאושרת לכניסה עם Google ב-Firebase.',
+      'auth/operation-not-allowed': 'כניסה עם Google לא מופעלת ב-Firebase.',
+      'auth/network-request-failed': 'אין חיבור לאינטרנט. נסו שוב.',
+      'auth/operation-not-supported-in-this-environment': 'הדפדפן הזה לא תומך בכניסה. פתחו את האתר ב-Chrome או ב-Safari.',
+      'auth/web-storage-unsupported': 'הדפדפן הזה לא תומך בכניסה. פתחו את האתר ב-Chrome או ב-Safari.'
+    };
+
+    window.signInWithGoogle = async () => {
+      if (!auth) return;
+      const gateBefore = googleGate;
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      try {
+        const cred = await signInWithPopup(auth, provider);
+        if (googleGate !== 'open') setGoogleGate('checking');
+        useGoogleUser(cred.user);
+      } catch (err) {
+        if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(err?.code)) return;
+        console.warn('Google login error:', err);
+        if (gateBefore === 'denied') showToast(GOOGLE_ERRORS[err?.code] || 'הכניסה נכשלה. נסו שוב.');
+        else setGoogleGate('signin', GOOGLE_ERRORS[err?.code] || 'הכניסה נכשלה. נסו שוב, או פתחו את האתר ב-Chrome או ב-Safari.');
+      }
+    };
+
+    window.retryGoogleRoom = () => { if (currentUser) subscribeToRoom(); else setGoogleGate('signin'); };
+
+    window.signOutGoogle = async () => {
+      if (!auth) return;
+      if (pushTimer) await flushPushToCloud();
+      await signOut(auth);
+    };
+
     async function initCloudSync() {
       try {
         const fbApp = initializeApp(firebaseConfig);
         db = getFirestore(fbApp);
         auth = getAuth(fbApp);
+        if (GOOGLE_LOGIN) {
+          onAuthStateChanged(auth, useGoogleUser);
+          return;
+        }
         const cred = await signInAnonymously(auth);
         currentUser = cred.user;
         subscribeToRoom();

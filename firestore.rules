@@ -2,12 +2,28 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Signed in with a Google account that has a document in allowed_users.
+    // The document ID is the email in lowercase; its content does not matter.
+    // The list is edited only in the Firebase Console.
+    function isMember() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/allowed_users/$(request.auth.token.email.lower()));
+    }
+
+    // The group's room: members only. Test rooms: anyone who is signed in, also anonymously.
+    function canUse(room) {
+      return (room == 'SHAKED-BANJO-SHAHAR-SAHAR' && isMember())
+        || (request.auth != null && room.matches('RAID-LEDGER-TEST(-.+)?'));
+    }
+
     // War Room shared room document (one per Room ID)
     match /artifacts/lostarkrotationil/public/data/raid_rooms/{room} {
-      allow read: if request.auth != null;
+      allow read: if canUse(room);
 
       // Only the two fields the site writes, as the right types, under ~500KB
-      allow create, update: if request.auth != null
+      allow create, update: if canUse(room)
         && request.resource.data.keys().hasOnly(['stateJson', 'updatedAt'])
         && request.resource.data.stateJson is string
         && request.resource.data.stateJson.size() < 500000
@@ -16,7 +32,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Everything else in the database is closed
+    // Everything else in the database is closed, including the allowed_users list itself
     match /{document=**} {
       allow read, write: if false;
     }
