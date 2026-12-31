@@ -680,7 +680,7 @@
     <div class="auth-card">
       <svg width="46" height="46" aria-hidden="true"><use href="#i-mark"/></svg>
       <h2 class="auth-title" dir="ltr">RAID LEDGER</h2>
-      <p id="auth-sub" class="auth-sub">הזינו את קוד הגישה של הקבוצה</p>
+      <p id="auth-sub" class="auth-sub">מתחבר...</p>
       <div id="google-login-box" class="hidden stack">
         <div id="google-login-msg" class="hidden note-box" role="status"></div>
         <button id="google-login-btn" type="button" onclick="handleGoogleLogin()" class="btn btn-google">
@@ -689,7 +689,7 @@
         </button>
         <button id="google-retry-btn" type="button" onclick="retryCloudAccess()" class="hidden btn">בדיקה חוזרת</button>
       </div>
-      <form id="auth-code-form" onsubmit="handleGroupLogin(event)" class="stack">
+      <form id="auth-code-form" onsubmit="handleGroupLogin(event)" class="hidden stack">
         <label for="group-password-input" class="sr-only">קוד גישה קבוצתי</label>
         <input type="password" id="group-password-input" placeholder="קוד גישה" autocomplete="current-password" class="input code" />
         <div id="auth-error-msg" class="hidden err">הקוד לא נכון. נסו שוב.</div>
@@ -1877,7 +1877,7 @@
     // (a copy on someone's computer, a Netlify preview) the page works in the test room,
     // even if the real room's name was typed or saved there.
     // ------------------------------------------
-    const LIVE_HOST = 'eloquent-dolphin-9383a8.netlify.app';
+    const LIVE_HOST = 'raidledger.netlify.app';
     const LIVE_ROOM = 'SHAKED-BANJO-SHAHAR-SAHAR';
     const TEST_ROOM = 'RAID-LEDGER-TEST';
     const IS_LIVE_SITE = location.hostname === LIVE_HOST;
@@ -2263,7 +2263,6 @@
       const overlay = document.getElementById('auth-gate-overlay');
       if (!overlay) return;
       if (GOOGLE_LOGIN) {
-        document.getElementById('auth-code-form').classList.add('hidden');
         document.getElementById('google-login-box').classList.remove('hidden');
         setGoogleGate(localStorage.getItem(GOOGLE_OK_KEY) ? 'open' : 'checking');
         setTimeout(() => {
@@ -2271,6 +2270,9 @@
         }, 12000);
         return;
       }
+      // Hidden in the HTML until here, so the official site never flashes the code form while loading
+      document.getElementById('auth-sub').textContent = 'הזינו את קוד הגישה של הקבוצה';
+      document.getElementById('auth-code-form').classList.remove('hidden');
       if (sessionStorage.getItem(AUTH_SESSION_KEY) === 'true') {
         overlay.classList.add('hidden');
       } else {
@@ -3067,12 +3069,12 @@
     // ==========================================
     function saveLayout() {
       const prev = appState.savedLayout;
-      askConfirm({
+      askPassword({
         title: 'שמירת הסידור',
         message: 'הסבבים והשיבוצים של כל הבוסים, כמו שהם עכשיו, יישמרו לכל הקבוצה. "אפס סידור" יחזור אליהם.' +
           (prev ? ` השמירה הקודמת (${formatDateTime(prev.at)}) תוחלף.` : ''),
         button: 'שמור סידור',
-        onYes: () => {
+        onOk: () => {
           const sections = JSON.parse(JSON.stringify(appState.bossSections));
           sections.forEach(boss => boss.runs.forEach(run => Object.values(run.slots || {}).forEach(slot => {
             const char = slot && findRosterCharacter(slot.name);
